@@ -26,6 +26,7 @@ const SITE = {
 
 // Feuilles de travaux dirigés
 const TD = [
+  { titre: "TD 1 : Logique et raisonnements", fichier: "pdf/td/td01.pdf", corrige: "" },
 ];
 
 // Devoirs libres
