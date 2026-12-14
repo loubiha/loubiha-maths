@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Loubiha Maths – MPSI</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Bannière -->
+  <header class="banniere">
+    <div class="formules" aria-hidden="true">
+      <span style="top:8%;left:4%">∫₀¹ f(t) dt</span>
+      <span style="top:18%;left:62%">e<sup>iθ</sup> = cos θ + i sin θ</span>
+      <span style="top:55%;left:72%">∑ 1/n² = π²/6</span>
+      <span style="top:70%;left:8%">det(AB) = det A · det B</span>
+      <span style="top:40%;left:34%">lim uₙ = ℓ</span>
+      <span style="top:82%;left:48%">P(A∩B) = P(A)·P(B|A)</span>
+      <span style="top:30%;left:86%">∀ε&gt;0</span>
+    </div>
+    <div class="carte-titre">
+      <h1 id="titre">Loubiha Maths – MPSI</h1>
+      <p class="sous-titre" id="sous-titre"></p>
+      <p class="auteur" id="auteur"></p>
+      <img id="logo" class="logo" alt="Logo de l'établissement" hidden>
+    </div>
+  </header>
+
+  <!-- Navigation -->
+  <nav class="navigation" aria-label="Filtrer les documents">
+    <button data-filtre="tous" aria-pressed="true">Tous les documents</button>
+    <button data-filtre="TD" aria-pressed="false">Travaux dirigés</button>
+    <button data-filtre="DL" aria-pressed="false">Devoirs libres</button>
+    <button data-filtre="DM" aria-pressed="false">Devoirs maison</button>
+  </nav>
+
+  <!-- Documents -->
+  <main class="conteneur">
+    <h2>Documents</h2>
+    <table class="documents">
+      <thead>
+        <tr><th>Type</th><th>Titre</th><th>Énoncé</th><th>Corrigé</th></tr>
+      </thead>
+      <tbody id="corps"></tbody>
+    </table>
+  </main>
+
+  <footer class="pied" id="pied"></footer>
+
+  <script src="donnees.js"></script>
+  <script>
+    // En-tête et pied de page
+    document.title = SITE.titre;
+    document.getElementById("titre").textContent = SITE.titre;
+    document.getElementById("sous-titre").textContent = SITE.sousTitre;
+    document.getElementById("auteur").textContent =
+      SITE.professeur + " · " + SITE.lycee + " · " + SITE.annee;
+    document.getElementById("pied").textContent = "© " + SITE.professeur + " · " + SITE.annee;
+    if (SITE.logo) {
+      const logo = document.getElementById("logo");
+      logo.src = SITE.logo;
+      logo.hidden = false;
+    }
+
+    const GROUPES = [
+      { code: "TD", nom: "Travaux dirigés", docs: TD },
+      { code: "DL", nom: "Devoirs libres",  docs: DL },
+      { code: "DM", nom: "Devoirs maison",  docs: DM },
+    ];
+    const corps = document.getElementById("corps");
+
+    function cellule(texte, classe) {
+      const td = document.createElement("td");
+      if (classe) td.className = classe;
+      if (texte) td.textContent = texte;
+      return td;
+    }
+
+    function bouton(lien, texte) {
+      const td = document.createElement("td");
+      td.className = "col-bouton";
+      if (lien) {
+        const a = document.createElement("a");
+        a.className = "telecharger";
+        a.href = lien;
+        a.target = "_blank";
+        a.rel = "noopener";
+        a.textContent = texte;
+        td.appendChild(a);
+      } else {
+        const s = document.createElement("span");
+        s.className = "bientot";
+        s.textContent = "Bientôt";
+        td.appendChild(s);
+      }
+      return td;
+    }
+
+    function afficher(filtre) {
+      corps.innerHTML = "";
+      GROUPES.filter(g => filtre === "tous" || g.code === filtre).forEach(function (g) {
+        if (!g.docs.length) {
+          const tr = document.createElement("tr");
+          tr.appendChild(cellule(g.code, "col-type"));
+          const vide = cellule("Aucun document pour le moment.", "vide");
+          vide.colSpan = 3;
+          vide.dataset.type = g.nom;
+          tr.appendChild(vide);
+          corps.appendChild(tr);
+          return;
+        }
+        g.docs.forEach(function (doc, i) {
+          const tr = document.createElement("tr");
+          if (i === 0) {
+            const type = cellule(g.code, "col-type");
+            type.rowSpan = g.docs.length;
+            tr.appendChild(type);
+          } else {
+            tr.className = "suite";
+          }
+          const titre = cellule("", "col-titre");
+          titre.dataset.type = g.code;
+          const t = document.createElement("span");
+          t.textContent = doc.titre;
+          titre.appendChild(t);
+          if (doc.date) {
+            const d = document.createElement("small");
+            d.textContent = doc.date;
+            titre.appendChild(d);
+          }
+          tr.appendChild(titre);
+          tr.appendChild(bouton(doc.fichier, "Télécharger"));
+          tr.appendChild(bouton(doc.corrige, "Corrigé"));
+          corps.appendChild(tr);
+        });
+      });
+    }
+
+    // Boutons de navigation
+    const boutons = document.querySelectorAll(".navigation button");
+    function choisir(filtre) {
+      boutons.forEach(b => b.setAttribute("aria-pressed", b.dataset.filtre === filtre ? "true" : "false"));
+      afficher(filtre);
+    }
+    boutons.forEach(function (b) {
+      b.addEventListener("click", function () {
+        choisir(b.dataset.filtre);
+        history.replaceState(null, "", b.dataset.filtre === "tous" ? location.pathname : "#" + b.dataset.filtre.toLowerCase());
+      });
+    });
+    function suivreAncre() {
+      const ancre = location.hash.slice(1).toUpperCase();
+      choisir(["TD", "DL", "DM"].includes(ancre) ? ancre : "tous");
+    }
+    window.addEventListener("hashchange", suivreAncre);
+    suivreAncre();
+  </script>
+</body>
+</html>
